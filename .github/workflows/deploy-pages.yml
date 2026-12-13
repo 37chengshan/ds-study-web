@@ -1,0 +1,88 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'offline/**'
+      - '*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test · Build · Package Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages-build-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Run TypeScript check
+        run: npm run typecheck
+
+      - name: Run unit & integrity tests
+        run: npm test
+
+      - name: Build production bundle for GitHub Pages
+        run: npm run build:bundle
+        env:
+          VITE_BASE_PATH: /ds-study-web/
+
+      - name: Configure HashRouter 404 redirect and disable Jekyll
+        run: |
+          cat <<'EOF' > dist/404.html
+          <!doctype html><meta charset="utf-8"><script>
+          var base='/ds-study-web',p=location.pathname,rel=p.indexOf(base)===0?p.slice(base.length):p;
+          if(!rel||rel[0]!=='/')rel='/'+rel;
+          location.replace(base+'/#'+rel+location.search+location.hash);
+          </script>
+          EOF
+          touch dist/.nojekyll
+
+      - name: Audit bundle
+        run: node scripts/verify-dist.mjs --check-pages
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

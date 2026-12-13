@@ -1,0 +1,348 @@
+/* Base Typography, Browser Surfaces & Accessibility Floor */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background-color: var(--bg);
+  overflow-x: clip;
+  scroll-padding-top: calc(var(--topbar-height, var(--nav-height)) + env(safe-area-inset-top, 0px) + 16px);
+  -webkit-text-size-adjust: 100%;
+  transition: background-color var(--duration-normal) var(--ease-out);
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100lvh;
+  margin: 0;
+  overflow-x: clip;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--font-size-base, 16px);
+  line-height: var(--line-height-base, 1.82);
+  font-synthesis-style: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out);
+}
+
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0.22;
+  background-repeat: repeat;
+  background-image: url("data:image/png;base64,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");
+}
+
+:root[data-theme="dark"] body::before,
+:root[data-theme="minimal"] body::before,
+:root[data-theme="eyecare"] body::before {
+  opacity: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body::before {
+    opacity: 0;
+  }
+}
+
+::selection {
+  background-color: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+
+button {
+  font-family: var(--sans);
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+a:hover {
+  text-decoration: underline;
+}
+}
+
+a:is(
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .icon-pill-btn,
+  .editorial-lab-pill,
+  .lab-ctrl-btn,
+  .lab-tab-btn,
+  .hub-selector-chip,
+  .tag-pill,
+  .nav-link,
+  .brand-link,
+  .toc-section-link,
+  .study-nav-card
+),
+a:is(
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .icon-pill-btn,
+  .editorial-lab-pill,
+  .lab-ctrl-btn,
+  .lab-tab-btn,
+  .hub-selector-chip,
+  .tag-pill,
+  .nav-link,
+  .brand-link,
+  .toc-section-link,
+  .study-nav-card
+):hover,
+a:is(
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .icon-pill-btn,
+  .editorial-lab-pill,
+  .lab-ctrl-btn,
+  .lab-tab-btn,
+  .hub-selector-chip,
+  .tag-pill,
+  .nav-link,
+  .brand-link,
+  .toc-section-link,
+  .study-nav-card
+):focus-visible {
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--serif);
+  font-weight: 400;
+  color: var(--ink);
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+
+.tabular-num {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.mono-num {
+  font-family: var(--mono);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.chunk-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--control-gap);
+}
+
+/* Pill Buttons */
+.btn-primary,
+.btn-secondary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 20px;
+  border-radius: var(--radius-pill);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1;
+  border: 1px solid transparent;
+  transition: background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.btn-primary {
+  background-color: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+.btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+}
+
+.btn-secondary {
+  background-color: transparent;
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+.btn-secondary:hover:not(:disabled) {
+  background-color: var(--card);
+  border-color: var(--ink);
+}
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--muted);
+  border-color: transparent;
+  padding: 8px 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--card);
+  color: var(--ink);
+}
+}
+
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-ghost:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Code Blocks */
+pre,
+code {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+pre {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin: 0;
+  overflow-x: auto;
+  tab-size: 4;
+}
+
+:not(pre) > code {
+  background-color: var(--card);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88em;
+}
+
+/* Quote & Analogy Block */
+.quote-block {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.78;
+  margin: 0;
+  padding: 6px 0 6px 18px;
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+}
+
+.quote-block .zh-em {
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* Custom Subtle Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--line-strong);
+  border-radius: var(--radius-pill);
+}
+
+@media (hover: hover) and (pointer: fine) {
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
+}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+:where(.btn-primary, .btn-secondary, .btn-ghost, .icon-pill-btn, .lab-ctrl-btn, .lab-step-btn, .lab-tab-btn, .quiz-option-btn, .roadmap-tile, .hub-selector-chip) {
+  --press-duration: 150ms;
+}
+
+body :is(.btn-primary, .btn-secondary, .btn-ghost, .icon-pill-btn, .lab-ctrl-btn, .lab-step-btn, .lab-tab-btn, .quiz-option-btn, .roadmap-tile, .hub-selector-chip) {
+  transition: transform var(--press-duration) var(--ease-out), opacity var(--press-duration) var(--ease-out), color var(--press-duration) var(--ease-out), background-color var(--press-duration) var(--ease-out), border-color var(--press-duration) var(--ease-out), box-shadow var(--press-duration) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body :is(.btn-primary, .btn-secondary, .btn-ghost, .icon-pill-btn, .lab-ctrl-btn, .lab-step-btn, .quiz-option-btn, .roadmap-tile):hover:not(:disabled):not(:active) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+body :is(.btn-primary, .btn-secondary, .btn-ghost, .icon-pill-btn, .lab-ctrl-btn, .lab-step-btn, .lab-tab-btn, .quiz-option-btn, .roadmap-tile, .hub-selector-chip):active:not(:disabled) {
+  transform: scale(0.97);
+}
