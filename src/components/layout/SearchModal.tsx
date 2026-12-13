@@ -85,7 +85,7 @@ export function SearchModal({ open, onClose, questions }: SearchModalProps) {
                 className="search-hit-item"
                 onClick={() => {
                   onClose();
-                  navigate(`/quiz?q=${q.id}`);
+                  navigate(`/practice?q=${q.id}`);
                 }}
               >
                 <div className="search-hit-meta">

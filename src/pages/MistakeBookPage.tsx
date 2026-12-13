@@ -36,6 +36,11 @@ export function MistakeBookPage() {
           </p>
         </div>
         <div className="hero-actions">
+          {totalMistakes > 0 && (
+            <Link to="/practice?scope=mistakes" className="btn-primary btn-sm">
+              沉浸重刷全部错题 ({totalMistakes})
+            </Link>
+          )}
           <div className="mode-switch">
             <button
               type="button"

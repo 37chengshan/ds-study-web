@@ -52,7 +52,12 @@ export function TopNav({
 
         <nav className="topbar-nav" aria-label="主导航">
           {NAV_ITEMS.map((item) => {
-            const active = item.to === '/' ? pathname === '/' : pathname.startsWith(item.to);
+            const active =
+              item.to === '/'
+                ? pathname === '/'
+                : item.to === '/quiz'
+                  ? pathname.startsWith('/quiz') || pathname.startsWith('/practice')
+                  : pathname.startsWith(item.to);
             return (
               <Link
                 key={item.to}

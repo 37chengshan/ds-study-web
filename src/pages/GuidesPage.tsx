@@ -45,8 +45,8 @@ export function GuidesPage() {
           </p>
         </div>
         <div className="hero-actions">
-          <Link to={`/quiz?scope=${activeTab === 'doubt' ? 'doubt' : activeTab === 'bbst' ? 'bbst' : activeTab === 'code' ? 'code' : 'complexity'}`} className="btn-secondary btn-sm">
-            去刷本专题原题 →
+          <Link to={`/practice?scope=${activeTab === 'doubt' ? 'doubt' : activeTab === 'bbst' ? 'bbst' : activeTab === 'code' ? 'code' : 'complexity'}`} className="btn-secondary btn-sm">
+            进入本专题纯净刷题 →
           </Link>
         </div>
       </section>
@@ -206,7 +206,7 @@ export function GuidesPage() {
                   {CODE_COMPLETION_SUMMARY.map((item) => (
                     <tr key={item.id}>
                       <td className="mono-num">
-                        <Link to={`/quiz?q=${item.id}`}>#{item.id}</Link>
+                        <Link to={`/practice?q=${item.id}`}>#{item.id}</Link>
                       </td>
                       <td><strong>{item.title}</strong></td>
                       <td className="mono-num" style={{ color: 'var(--success)', fontWeight: 600 }}>{item.answer}</td>
@@ -276,7 +276,7 @@ export function GuidesPage() {
                 {DOUBT_CONTRAST_ROWS.map((row) => (
                   <tr key={row.id}>
                     <td className="mono-num">
-                      <Link to={`/quiz?q=${row.id}`}>#{row.id}</Link>
+                      <Link to={`/practice?q=${row.id}`}>#{row.id}</Link>
                     </td>
                     <td>{row.type}</td>
                     <td className="mono-num" style={{ color: 'var(--accent)', fontWeight: 600 }}>{row.examKey}</td>

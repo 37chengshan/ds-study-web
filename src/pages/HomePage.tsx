@@ -62,7 +62,7 @@ export function HomePage() {
 
   const pctTotal = Math.round((summary.mastered / ALL_QUESTIONS.length) * 100);
   const lastQ = state.lastSession ? QUESTION_BY_ID.get(state.lastSession.questionId) : undefined;
-  const resumeHref = state.lastSession ? '/quiz?resume=1' : '/quiz';
+  const resumeHref = state.lastSession ? '/practice?resume=1' : '/practice';
 
   return (
     <div>
@@ -96,7 +96,7 @@ export function HomePage() {
       )}
 
       {lastQ && state.lastSession && (
-        <Link to="/quiz?resume=1" className="resume-banner">
+        <Link to="/practice?resume=1" className="resume-banner">
           <div className="resume-banner-copy">
             <span className="kubai-medallion is-sm">
               <KubaiIcon name="playing-cards" size={16} tone="accent" />
@@ -167,7 +167,7 @@ export function HomePage() {
       />
 
       <section className="quick-lanes" aria-label="高频冲刺通道">
-        <Link to="/quiz?scope=new" className="lane-card">
+        <Link to="/practice?scope=new" className="lane-card">
           <div className="lane-head">
             <span className="kubai-medallion">
               <KubaiIcon name="sparkles" size={18} tone="accent" />
@@ -178,7 +178,7 @@ export function HomePage() {
           <div className="lane-desc">集中拿下 96 题卷没有的简答、计算、多空与 #133 设计题</div>
         </Link>
 
-        <Link to="/quiz?scope=doubt" className="lane-card">
+        <Link to="/practice?scope=doubt" className="lane-card">
           <div className="lane-head">
             <span className="kubai-medallion">
               <KubaiIcon name="circle-alert" size={18} tone="warn" />
@@ -221,7 +221,7 @@ export function HomePage() {
         {summary.chapterProgress.map((ch) => (
           <Link
             key={ch.name}
-            to={`/quiz?chapter=${encodeURIComponent(ch.name)}`}
+            to={`/practice?chapter=${encodeURIComponent(ch.name)}`}
             className="chapter-card"
           >
             <div className="chapter-card-top">

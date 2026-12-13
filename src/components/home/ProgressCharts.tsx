@@ -171,7 +171,7 @@ export function ProgressCharts({ records, masteredCount, mistakeCount }: Progres
               <g
                 key={row.ch}
                 style={{ cursor: 'pointer' }}
-                onClick={() => navigate(`/quiz?chapter=${encodeURIComponent(row.ch)}`)}
+                onClick={() => navigate(`/practice?chapter=${encodeURIComponent(row.ch)}`)}
               >
                 <text
                   x="58"

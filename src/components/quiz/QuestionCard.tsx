@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { evaluateShortKeywords, gradeBlanks, gradeObjectiveChoice } from '../../engine/grader';
 import type { GradeOutcome, QuestionRecord, StudyQuestion } from '../../types/quiz';
@@ -13,11 +13,14 @@ interface QuestionCardProps {
   examMode?: boolean;
   examSubmitted?: boolean;
   examAnswer?: string | string[];
+  enableShortcuts?: boolean;
   onExamAnswerChange?: (answer: string | string[]) => void;
   onAttempt?: (correct: boolean, answer?: string | string[]) => void;
   onToggleMistake?: () => void;
   onToggleReview?: () => void;
   onReset?: () => void;
+  onNextQuestion?: () => void;
+  onPrevQuestion?: () => void;
 }
 
 export function QuestionCard({
@@ -27,11 +30,14 @@ export function QuestionCard({
   examMode = false,
   examSubmitted = false,
   examAnswer,
+  enableShortcuts = false,
   onExamAnswerChange,
   onAttempt,
   onToggleMistake,
   onToggleReview,
   onReset,
+  onNextQuestion,
+  onPrevQuestion,
 }: QuestionCardProps) {
   const blankCount = question.blanks?.length ?? 1;
   const [selectedChoice, setSelectedChoice] = useState<string>('');
@@ -40,6 +46,13 @@ export function QuestionCard({
   const [revealed, setRevealed] = useState<boolean>(false);
   const [outcome, setOutcome] = useState<GradeOutcome | null>(null);
   const [deepOpen, setDeepOpen] = useState<boolean>(false);
+  const blankRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const isObjective = question.rawType === '选择' || question.rawType === '判断';
+  const isBlankType = question.rawType === '填空' || question.rawType === '代码补全' || question.rawType === '计算';
+  const isOpenType = question.rawType === '简答' || question.rawType === '设计';
+  const showAnswerBlock = revealed || (examMode && examSubmitted);
 
   // Sync reset when switching focus question
   useEffect(() => {
@@ -59,16 +72,17 @@ export function QuestionCard({
     setRevealed(false);
     setOutcome(null);
     setDeepOpen(false);
+    blankRefs.current = [];
   }, [question.id, examMode]);
 
   // Compute outcome when Mock Exam is submitted
   useEffect(() => {
     if (!examMode || !examSubmitted) return;
     setRevealed(true);
-    if (question.rawType === '选择' || question.rawType === '判断') {
+    if (isObjective) {
       const val = typeof examAnswer === 'string' ? examAnswer : selectedChoice;
       setOutcome(gradeObjectiveChoice(question, val));
-    } else if (question.rawType === '填空' || question.rawType === '代码补全' || question.rawType === '计算') {
+    } else if (isBlankType) {
       const vals = Array.isArray(examAnswer) ? examAnswer : blankInputs;
       setOutcome(gradeBlanks(question, vals));
     } else {
@@ -77,11 +91,7 @@ export function QuestionCard({
     }
   }, [examMode, examSubmitted]);
 
-  const isObjective = question.rawType === '选择' || question.rawType === '判断';
-  const isBlankType = question.rawType === '填空' || question.rawType === '代码补全' || question.rawType === '计算';
-  const isOpenType = question.rawType === '简答' || question.rawType === '设计';
-
-  const handleObjectivePick = (key: string) => {
+  const handleObjectivePick = useCallback((key: string) => {
     if (examMode && examSubmitted) return;
     setSelectedChoice(key);
     if (examMode) {
@@ -92,7 +102,7 @@ export function QuestionCard({
     setOutcome(res);
     setRevealed(true);
     onAttempt?.(res.correct, key);
-  };
+  }, [examMode, examSubmitted, onExamAnswerChange, question, onAttempt]);
 
   const handleBlankChange = (idx: number, val: string) => {
     const next = [...blankInputs];
@@ -101,31 +111,222 @@ export function QuestionCard({
     if (examMode) onExamAnswerChange?.(next);
   };
 
-  const handleSubmitBlanks = () => {
+  const handleSubmitBlanks = useCallback(() => {
     const res = gradeBlanks(question, blankInputs);
     setOutcome(res);
     setRevealed(true);
     onAttempt?.(res.correct, blankInputs);
-  };
+  }, [question, blankInputs, onAttempt]);
 
-  const handleCheckShort = () => {
+  const handleCheckShort = useCallback(() => {
     const res = evaluateShortKeywords(question, shortInput);
     setOutcome(res);
     setRevealed(true);
-  };
+  }, [question, shortInput]);
 
-  const handleSelfJudge = (correct: boolean) => {
+  const handleSelfJudge = useCallback((correct: boolean) => {
     onAttempt?.(correct, isOpenType ? shortInput : blankInputs);
-  };
+  }, [onAttempt, isOpenType, shortInput, blankInputs]);
 
-  const handleRedo = () => {
+  const handleRedo = useCallback(() => {
     setSelectedChoice('');
     setBlankInputs(Array(blankCount).fill(''));
     setShortInput('');
     setRevealed(false);
     setOutcome(null);
     onReset?.();
-  };
+  }, [blankCount, onReset]);
+
+  // Full keyboard shortcut listener when in focused Practice mode
+  useEffect(() => {
+    if (!enableShortcuts || examMode) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey) return;
+      // Ignore if a modal (Search / Settings / Shortcuts help) is open
+      if (document.querySelector('.modal-backdrop')) return;
+
+      const target = e.target as HTMLElement | null;
+      const inInput = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable;
+      const key = e.key;
+      const lower = key.toLowerCase();
+
+      // Cmd/Ctrl + Enter submits from anywhere (including textarea / inputs!)
+      if ((e.metaKey || e.ctrlKey) && key === 'Enter') {
+        e.preventDefault();
+        if (flashcardMode) {
+          if (!showAnswerBlock) setRevealed(true);
+          else onNextQuestion?.();
+          return;
+        }
+        if (isBlankType && !showAnswerBlock) {
+          handleSubmitBlanks();
+        } else if (isOpenType && !showAnswerBlock) {
+          handleCheckShort();
+        } else if (showAnswerBlock) {
+          onNextQuestion?.();
+        }
+        return;
+      }
+
+      // Inside text inputs: only Escape blurs so user can immediately use global shortcuts
+      if (inInput) {
+        if (key === 'Escape') {
+          target?.blur();
+        }
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey) return;
+
+      // Navigation
+      if (key === 'ArrowRight' || lower === 'n') {
+        e.preventDefault();
+        onNextQuestion?.();
+        return;
+      }
+      if (key === 'ArrowLeft' || lower === 'p') {
+        e.preventDefault();
+        onPrevQuestion?.();
+        return;
+      }
+
+      // Utility toggles
+      if (lower === 'r' && onToggleReview) {
+        e.preventDefault();
+        onToggleReview();
+        return;
+      }
+      if (lower === 'm' && onToggleMistake) {
+        e.preventDefault();
+        onToggleMistake();
+        return;
+      }
+      if (lower === 'x' && showAnswerBlock) {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+      if (lower === 'd' && showAnswerBlock && question.deepExplanation) {
+        e.preventDefault();
+        setDeepOpen((v) => !v);
+        return;
+      }
+
+      // Flashcard mode shortcuts: Space reveal -> 1 mastered / 2 mistake / Enter next
+      if (flashcardMode) {
+        if (key === ' ' && !showAnswerBlock) {
+          e.preventDefault();
+          setRevealed(true);
+        } else if (showAnswerBlock && key === '1') {
+          e.preventDefault();
+          handleSelfJudge(true);
+          onNextQuestion?.();
+        } else if (showAnswerBlock && key === '2') {
+          e.preventDefault();
+          handleSelfJudge(false);
+          onNextQuestion?.();
+        } else if (key === 'Enter') {
+          e.preventDefault();
+          if (!showAnswerBlock) setRevealed(true);
+          else onNextQuestion?.();
+        }
+        return;
+      }
+
+      // Standard interactive mode
+      if (isObjective) {
+        if (!showAnswerBlock) {
+          if (question.rawType === '选择') {
+            const idxMap: Record<string, string> = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', a: 'A', b: 'B', c: 'C', d: 'D' };
+            const mapped = idxMap[lower];
+            if (mapped) {
+              e.preventDefault();
+              handleObjectivePick(mapped);
+              return;
+            }
+          } else if (question.rawType === '判断') {
+            if (key === '1' || lower === 't' || lower === 'y') {
+              e.preventDefault();
+              handleObjectivePick('对');
+              return;
+            }
+            if (key === '2' || lower === 'f') {
+              e.preventDefault();
+              handleObjectivePick('错');
+              return;
+            }
+          }
+        }
+        if (key === ' ' && !showAnswerBlock) {
+          e.preventDefault();
+          setRevealed(true);
+        } else if (key === 'Enter' && showAnswerBlock) {
+          e.preventDefault();
+          onNextQuestion?.();
+        }
+        return;
+      }
+
+      if (isBlankType) {
+        if (key === 'Enter') {
+          e.preventDefault();
+          if (!showAnswerBlock) handleSubmitBlanks();
+          else onNextQuestion?.();
+        } else if (key === ' ' && !showAnswerBlock) {
+          e.preventDefault();
+          setRevealed(true);
+        } else if (lower === 'i' && !showAnswerBlock) {
+          e.preventDefault();
+          blankRefs.current[0]?.focus();
+        }
+        return;
+      }
+
+      if (isOpenType) {
+        if (!showAnswerBlock && (key === 'Enter' || key === ' ')) {
+          e.preventDefault();
+          handleCheckShort();
+        } else if (showAnswerBlock && key === '1') {
+          e.preventDefault();
+          handleSelfJudge(true);
+          onNextQuestion?.();
+        } else if (showAnswerBlock && key === '2') {
+          e.preventDefault();
+          handleSelfJudge(false);
+          onNextQuestion?.();
+        } else if (showAnswerBlock && key === 'Enter') {
+          e.preventDefault();
+          onNextQuestion?.();
+        } else if (lower === 'i' && !showAnswerBlock) {
+          e.preventDefault();
+          textareaRef.current?.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    enableShortcuts,
+    examMode,
+    flashcardMode,
+    showAnswerBlock,
+    isObjective,
+    isBlankType,
+    isOpenType,
+    question.rawType,
+    question.deepExplanation,
+    handleObjectivePick,
+    handleSubmitBlanks,
+    handleCheckShort,
+    handleSelfJudge,
+    handleRedo,
+    onNextQuestion,
+    onPrevQuestion,
+    onToggleReview,
+    onToggleMistake,
+  ]);
 
   const cardStateClass =
     revealed && outcome && !isOpenType
@@ -133,8 +334,6 @@ export function QuestionCard({
         ? ' is-correct'
         : ' is-wrong'
       : '';
-
-  const showAnswerBlock = revealed || (examMode && examSubmitted);
 
   return (
     <article className={`question-card${cardStateClass}`} data-question-id={question.id}>
@@ -158,9 +357,10 @@ export function QuestionCard({
                 type="button"
                 className="btn-ghost btn-sm"
                 onClick={onToggleReview}
-                title={record?.status === 'review' ? '取消待复习标记' : '标记为待复习（回头再看）'}
+                title="标记/取消待复习（快捷键 R）"
               >
                 {record?.status === 'review' ? '取消待复习' : '待复习'}
+                {enableShortcuts && <kbd className="kbd-badge">R</kbd>}
               </button>
             )}
             {onToggleMistake && (
@@ -168,10 +368,11 @@ export function QuestionCard({
                 type="button"
                 className="btn-ghost btn-sm"
                 onClick={onToggleMistake}
-                title={record?.inMistakeBook ? '移出错题本' : '加入错题本'}
+                title="加入/移出错题本（快捷键 M）"
               >
                 <IconBookmark size={13} />
                 {record?.inMistakeBook ? '移出错题' : '收错题'}
+                {enableShortcuts && <kbd className="kbd-badge">M</kbd>}
               </button>
             )}
           </div>
@@ -190,23 +391,41 @@ export function QuestionCard({
         <div className="q-actions">
           <div className="q-actions-left">
             {!showAnswerBlock ? (
-              <button type="button" className="btn-secondary btn-sm" onClick={() => setRevealed(true)}>
-                <IconEye size={14} /> 想好了，显示答案与解析
+              <button type="button" className="btn-primary btn-sm" onClick={() => setRevealed(true)}>
+                <IconEye size={14} /> 想好了，显示答案
+                {enableShortcuts && <kbd className="kbd-badge is-on-primary">Space</kbd>}
               </button>
             ) : (
               <>
-                <button type="button" className="btn-success" onClick={() => handleSelfJudge(true)}>
-                  <IconCheck size={14} /> 我答对了（标记已掌握）
+                <button
+                  type="button"
+                  className="btn-success"
+                  onClick={() => {
+                    handleSelfJudge(true);
+                    if (enableShortcuts) onNextQuestion?.();
+                  }}
+                >
+                  <IconCheck size={14} /> 已掌握
+                  {enableShortcuts && <kbd className="kbd-badge">1</kbd>}
                 </button>
-                <button type="button" className="btn-danger" onClick={() => handleSelfJudge(false)}>
-                  <IconAlert size={14} /> 没答全（记入错题本）
+                <button
+                  type="button"
+                  className="btn-danger"
+                  onClick={() => {
+                    handleSelfJudge(false);
+                    if (enableShortcuts) onNextQuestion?.();
+                  }}
+                >
+                  <IconAlert size={14} /> 记错题
+                  {enableShortcuts && <kbd className="kbd-badge">2</kbd>}
                 </button>
               </>
             )}
           </div>
           {showAnswerBlock && (
             <button type="button" className="btn-ghost btn-sm" onClick={handleRedo}>
-              <IconRotate size={13} /> 隐藏重背
+              <IconRotate size={13} /> 重背
+              {enableShortcuts && <kbd className="kbd-badge">X</kbd>}
             </button>
           )}
         </div>
@@ -217,10 +436,10 @@ export function QuestionCard({
             <div className={`choice-list${question.rawType === '判断' ? ' is-judge' : ''}`}>
               {(question.rawType === '判断'
                 ? [
-                    { key: '对', text: '正确（对）' },
-                    { key: '错', text: '错误（错）' },
+                    { key: '对', text: '正确（对）', hint: '1 / T' },
+                    { key: '错', text: '错误（错）', hint: '2 / F' },
                   ]
-                : (question.choiceOptions ?? [])
+                : (question.choiceOptions ?? []).map((o, i) => ({ ...o, hint: `${o.key} / ${i + 1}` }))
               ).map((opt) => {
                 const picked = selectedChoice === opt.key;
                 const isAnswer = opt.key === question.correctChoiceKey;
@@ -240,7 +459,10 @@ export function QuestionCard({
                     onClick={() => handleObjectivePick(opt.key)}
                   >
                     <span className="choice-key">{opt.key}</span>
-                    <span>{opt.text}</span>
+                    <span style={{ flex: 1 }}>{opt.text}</span>
+                    {enableShortcuts && !showAnswerBlock && (
+                      <kbd className="kbd-badge">{opt.hint}</kbd>
+                    )}
                   </button>
                 );
               })}
@@ -255,21 +477,33 @@ export function QuestionCard({
                 const rowCls = showAnswerBlock && res
                   ? res.correct ? 'blank-row is-right' : 'blank-row is-wrong'
                   : 'blank-row';
+                const isLast = idx === (question.blanks?.length ?? 1) - 1;
                 return (
                   <div key={blank.index} className={rowCls}>
                     <div className="blank-row-top">
                       <span className="blank-label">{blank.label}</span>
                       <input
+                        ref={(el) => { blankRefs.current[idx] = el; }}
                         type="text"
                         className="blank-input"
                         disabled={examMode && examSubmitted}
-                        placeholder={blank.options ? '点击下方候选或直接输入...' : '输入你的答案...'}
+                        placeholder={
+                          blank.options
+                            ? '点选候选或输入，Enter 跳下一空/提交...'
+                            : isLast
+                              ? '输入答案后按 Enter 提交判分...'
+                              : '输入答案，按 Enter 跳下一空...'
+                        }
                         value={blankInputs[idx] ?? ''}
                         onChange={(e) => handleBlankChange(idx, e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' && !examMode && !showAnswerBlock) {
                             e.preventDefault();
-                            handleSubmitBlanks();
+                            if (!isLast && !e.metaKey && !e.ctrlKey) {
+                              blankRefs.current[idx + 1]?.focus();
+                            } else {
+                              handleSubmitBlanks();
+                            }
                           }
                         }}
                       />
@@ -302,12 +536,13 @@ export function QuestionCard({
           {/* ── 3. Short Answer / Design ── */}
           {isOpenType && (
             <textarea
+              ref={textareaRef}
               className="short-textarea"
               disabled={examMode && examSubmitted}
               placeholder={
                 question.rawType === '设计'
-                  ? '可默写 ADT 三段式要点（数据对象 D / 数据关系 R / 基本操作初始条件与操作结果 / class 成员与核心函数）后核对...'
-                  : '先默写要点（或直接在脑中作答），点击下方按钮检测关键词命中率并查看官方答案...'
+                  ? '可默写 ADT 三段式要点（数据对象 D / 数据关系 R / 基本操作初始条件与操作结果 / class 成员与核心函数），按 ⌘/Ctrl + Enter 提交核对...'
+                  : '先默写要点（或心想作答），按 ⌘/Ctrl + Enter 或点击下方按钮核对关键词并显示官方答案...'
               }
               value={shortInput}
               onChange={(e) => {
@@ -322,28 +557,52 @@ export function QuestionCard({
             <div className="q-actions">
               <div className="q-actions-left">
                 {isBlankType && !showAnswerBlock && (
-                  <button type="button" className="btn-secondary btn-sm" onClick={handleSubmitBlanks}>
-                    <IconCheckCircle size={14} /> 提交判分并查看答案
+                  <button type="button" className="btn-primary btn-sm" /* ui-slop-allow */ onClick={handleSubmitBlanks}>
+                    <IconCheckCircle size={14} /> 提交判分
+                    {enableShortcuts && <kbd className="kbd-badge is-on-primary">Enter</kbd>}
                   </button>
                 )}
                 {isOpenType && !showAnswerBlock && (
-                  <button type="button" className="btn-secondary btn-sm" onClick={handleCheckShort}>
+                  <button type="button" className="btn-primary btn-sm" /* ui-slop-allow */ onClick={handleCheckShort}>
                     <IconEye size={14} /> 核对关键词并显示答案
+                    {enableShortcuts && <kbd className="kbd-badge is-on-primary">⌘↵ / Space</kbd>}
                   </button>
                 )}
                 {isOpenType && showAnswerBlock && (
                   <>
-                    <button type="button" className="btn-success" onClick={() => handleSelfJudge(true)}>
+                    <button
+                      type="button"
+                      className="btn-success"
+                      onClick={() => {
+                        handleSelfJudge(true);
+                        if (enableShortcuts) onNextQuestion?.();
+                      }}
+                    >
                       <IconCheck size={14} /> 回答到位（已掌握）
+                      {enableShortcuts && <kbd className="kbd-badge">1</kbd>}
                     </button>
-                    <button type="button" className="btn-danger" onClick={() => handleSelfJudge(false)}>
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={() => {
+                        handleSelfJudge(false);
+                        if (enableShortcuts) onNextQuestion?.();
+                      }}
+                    >
                       <IconAlert size={14} /> 有遗漏（记错题本）
+                      {enableShortcuts && <kbd className="kbd-badge">2</kbd>}
                     </button>
                   </>
                 )}
                 {!showAnswerBlock && !isOpenType && (
                   <button type="button" className="btn-ghost btn-sm" onClick={() => setRevealed(true)}>
                     直接看答案
+                    {enableShortcuts && <kbd className="kbd-badge">Space</kbd>}
+                  </button>
+                )}
+                {showAnswerBlock && enableShortcuts && onNextQuestion && !isOpenType && (
+                  <button type="button" className="btn-secondary btn-sm" onClick={onNextQuestion}>
+                    下一题 <kbd className="kbd-badge">Enter / →</kbd>
                   </button>
                 )}
               </div>
@@ -351,6 +610,7 @@ export function QuestionCard({
                 <div className="q-actions-right">
                   <button type="button" className="btn-ghost btn-sm" onClick={handleRedo}>
                     <IconRotate size={13} /> 重做此题
+                    {enableShortcuts && <kbd className="kbd-badge">X</kbd>}
                   </button>
                 </div>
               )}
@@ -368,7 +628,7 @@ export function QuestionCard({
                 {outcome.correct
                   ? '回答正确！已计入掌握进度'
                   : outcome.blankResults
-                    ? `答对 ${outcome.blankResults.filter((r) => r.correct).length}/${outcome.blankResults.length} 空，建议收入错题本复盘`
+                    ? `答对 ${outcome.blankResults.filter((r) => r.correct).length}/${outcome.blankResults.length} 空，建议复盘错因`
                     : '回答有误，已自动加入错题本'}
               </span>
             </div>
@@ -424,6 +684,7 @@ export function QuestionCard({
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <IconSpark size={14} /> 专题深度详讲（零跳步推导）
+                  {enableShortcuts && <kbd className="kbd-badge">D</kbd>}
                 </span>
                 <IconChevronDown
                   size={15}

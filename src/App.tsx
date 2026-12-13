@@ -11,6 +11,7 @@ import { GuidesPage } from './pages/GuidesPage';
 import { HomePage } from './pages/HomePage';
 import { MistakeBookPage } from './pages/MistakeBookPage';
 import { MockExamPage } from './pages/MockExamPage';
+import { PracticePage } from './pages/PracticePage';
 import { QuizHubPage } from './pages/QuizHubPage';
 import { StudyStoreProvider, useStudyStore } from './store/StudyStoreContext';
 import type { ActivePetKind } from './pets/sprites';
@@ -83,6 +84,7 @@ function AppContent() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/quiz" element={<QuizHubPage />} />
+          <Route path="/practice" element={<PracticePage />} />
           <Route path="/guides" element={<GuidesPage />} />
           <Route path="/mistakes" element={<MistakeBookPage />} />
           <Route path="/mock" element={<MockExamPage />} />
