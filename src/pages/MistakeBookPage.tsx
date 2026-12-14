@@ -1,26 +1,30 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QuestionCard } from '../components/quiz/QuestionCard';
-import { ALL_QUESTIONS, CHAPTER_LIST } from '../data/questions';
+import { getChaptersForCourse, getQuestionsForCourse } from '../data/courseBank';
 import { useStudyStore } from '../store/StudyStoreContext';
 import type { ChapterName } from '../types/quiz';
 
 export function MistakeBookPage() {
-  const { state, recordAttempt, toggleMistakeBook, resetQuestion } = useStudyStore();
+  const { state, activeCourse, recordAttempt, toggleMistakeBook, resetQuestion } = useStudyStore();
+  const questions = useMemo(() => getQuestionsForCourse(activeCourse), [activeCourse]);
+  const chapters = useMemo(() => getChaptersForCourse(activeCourse), [activeCourse]);
   const [chapter, setChapter] = useState<ChapterName | 'all'>('all');
   const [flashcardMode, setFlashcardMode] = useState(false);
 
+  const validChapter = chapter === 'all' || chapters.includes(chapter) ? chapter : 'all';
+
   const mistakes = useMemo(() => {
-    return ALL_QUESTIONS.filter((q) => {
+    return questions.filter((q) => {
       if (!state.records[q.id]?.inMistakeBook) return false;
-      if (chapter !== 'all' && q.chapter !== chapter) return false;
+      if (validChapter !== 'all' && q.chapter !== validChapter) return false;
       return true;
     }).sort((a, b) => (state.records[b.id]?.wrongCount ?? 0) - (state.records[a.id]?.wrongCount ?? 0));
-  }, [state.records, chapter]);
+  }, [questions, state.records, validChapter]);
 
   const totalMistakes = useMemo(
-    () => ALL_QUESTIONS.filter((q) => state.records[q.id]?.inMistakeBook).length,
-    [state.records],
+    () => questions.filter((q) => state.records[q.id]?.inMistakeBook).length,
+    [questions, state.records],
   );
 
   return (
@@ -37,7 +41,7 @@ export function MistakeBookPage() {
         </div>
         <div className="hero-actions">
           {totalMistakes > 0 && (
-            <Link to="/practice?scope=mistakes" className="btn-primary btn-sm">
+            <Link to={`/practice?course=${activeCourse}&scope=mistakes`} className="btn-primary btn-sm">
               沉浸重刷全部错题 ({totalMistakes})
             </Link>
           )}
@@ -67,19 +71,19 @@ export function MistakeBookPage() {
             <div className="filter-chips">
               <button
                 type="button"
-                className={`filter-chip${chapter === 'all' ? ' is-active' : ''}`}
+                className={`filter-chip${validChapter === 'all' ? ' is-active' : ''}`}
                 onClick={() => setChapter('all')}
               >
                 全部错题 ({totalMistakes})
               </button>
-              {CHAPTER_LIST.map((ch) => {
-                const cnt = ALL_QUESTIONS.filter((q) => q.chapter === ch && state.records[q.id]?.inMistakeBook).length;
+              {chapters.map((ch) => {
+                const cnt = questions.filter((q) => q.chapter === ch && state.records[q.id]?.inMistakeBook).length;
                 if (cnt === 0) return null;
                 return (
                   <button
                     key={ch}
                     type="button"
-                    className={`filter-chip${chapter === ch ? ' is-active' : ''}`}
+                    className={`filter-chip${validChapter === ch ? ' is-active' : ''}`}
                     onClick={() => setChapter(ch)}
                   >
                     {ch} ({cnt})
@@ -96,11 +100,11 @@ export function MistakeBookPage() {
           <h3 style={{ marginBottom: 8 }}>当前错题本为空</h3>
           <p style={{ color: 'var(--muted)', marginBottom: 16 }}>
             {totalMistakes === 0
-              ? '还没有错题记录，去 133 题库刷一轮，做错或点「收错题」的题目会自动出现在这里。'
+              ? `还没有错题记录，去 ${questions.length} 题库刷一轮，做错或点「收错题」的题目会自动出现在这里。`
               : '该章节下的错题已全部清零！'}
           </p>
-          <Link to="/quiz" className="btn-primary btn-sm">
-            去 133 题库刷题
+          <Link to={`/quiz?course=${activeCourse}`} className="btn-primary btn-sm">
+            去 {questions.length} 题库刷题
           </Link>
         </div>
       ) : (

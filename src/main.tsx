@@ -12,6 +12,7 @@ import './styles/base.css';
 import './styles/bootSplash.css';
 import './styles/pets.css';
 import './styles/app.css';
+import './styles/engr.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

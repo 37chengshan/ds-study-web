@@ -6,6 +6,7 @@ import { PetCompanionBanner } from '../components/pets/PetCompanionBanner';
 import { ALL_QUESTIONS, CHAPTER_STATS, QUESTION_BY_ID } from '../data/questions';
 import { useStudyStore } from '../store/StudyStoreContext';
 import { IconArrowRight } from '../components/common/Icons';
+import { EngrHomePage } from './EngrHomePage';
 
 function getTodayKey(): string {
   const d = new Date();
@@ -25,6 +26,14 @@ const CHAPTER_ICONS: Record<string, KubaiIconName> = {
 };
 
 export function HomePage() {
+  const { activeCourse } = useStudyStore();
+  if (activeCourse === 'engr3200') {
+    return <EngrHomePage />;
+  }
+  return <DsHomePage />;
+}
+
+function DsHomePage() {
   const { state, storageAvailable } = useStudyStore();
 
   const summary = useMemo(() => {

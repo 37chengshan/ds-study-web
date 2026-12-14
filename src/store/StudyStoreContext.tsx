@@ -3,12 +3,23 @@ import { PET_MISTAKE_TEXT, emitPetReaction, getPetCheerText } from '../utils/pet
 import { playSound } from '../utils/sound';
 import { applyTweaks, loadTweaks, parseTweaks } from '../utils/tweaks';
 import type {
-  LastSessionState, MasteryStatus, MockExamHistoryEntry, QuestionRecord, StudyProgressState, ThemeMode,
+  CourseId, LastSessionState, MasteryStatus, MockExamHistoryEntry, QuestionRecord, StudyProgressState, ThemeMode,
 } from '../types/quiz';
 
 export const PROGRESS_STORAGE_KEY = 'ds-study-web:progress:v1';
+export const ACTIVE_COURSE_STORAGE_KEY = 'ds-study-web:active-course:v1';
 const THEME_ORDER: ThemeMode[] = ['light', 'minimal', 'eyecare', 'dark'];
 const VALID_THEMES = new Set<ThemeMode>(THEME_ORDER);
+
+function loadActiveCourse(): CourseId {
+  try {
+    const raw = globalThis.localStorage?.getItem(ACTIVE_COURSE_STORAGE_KEY);
+    if (raw === 'ds' || raw === 'engr3200') return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 'ds';
+}
 
 function todayKey(): string {
   const d = new Date();
@@ -39,6 +50,10 @@ export function sanitizeProgressState(raw: unknown): StudyProgressState {
     streak: typeof parsed.streak === 'number' && parsed.streak >= 0 ? parsed.streak : 0,
     bestStreak: typeof parsed.bestStreak === 'number' && parsed.bestStreak >= 0 ? parsed.bestStreak : 0,
     lastSession: parsed.lastSession && typeof parsed.lastSession === 'object' ? parsed.lastSession : undefined,
+    lastSessionByCourse:
+      parsed.lastSessionByCourse && typeof parsed.lastSessionByCourse === 'object'
+        ? parsed.lastSessionByCourse
+        : undefined,
     dailyStats: parsed.dailyStats && typeof parsed.dailyStats === 'object' ? parsed.dailyStats : {},
     mockHistory: Array.isArray(parsed.mockHistory) ? parsed.mockHistory.slice(0, 30) : [],
   };
@@ -71,6 +86,8 @@ function applyThemeToDocument(theme: ThemeMode): void {
 
 interface StudyStoreValue {
   state: StudyProgressState;
+  activeCourse: CourseId;
+  setActiveCourse: (course: CourseId) => void;
   storageAvailable: boolean;
   setTheme: (theme: ThemeMode) => void;
   cycleTheme: () => void;
@@ -78,7 +95,8 @@ interface StudyStoreValue {
   setStatus: (questionId: number, status: MasteryStatus) => void;
   toggleMistakeBook: (questionId: number, force?: boolean) => void;
   toggleReviewFlag: (questionId: number) => void;
-  saveLastSession: (session: Omit<LastSessionState, 'updatedAt'>) => void;
+  getLastSessionForCourse: (course: CourseId) => LastSessionState | undefined;
+  saveLastSession: (session: Omit<LastSessionState, 'updatedAt'>, course?: CourseId) => void;
   recordMockHistory: (entry: Omit<MockExamHistoryEntry, 'id' | 'finishedAt'>) => void;
   resetQuestion: (questionId: number) => void;
   resetAllProgress: () => void;
@@ -90,7 +108,17 @@ const StudyStoreContext = createContext<StudyStoreValue | null>(null);
 
 export function StudyStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<StudyProgressState>(loadProgress);
+  const [activeCourse, setActiveCourseState] = useState<CourseId>(loadActiveCourse);
   const [storageAvailable, setStorageAvailable] = useState(true);
+
+  const setActiveCourse = useCallback((course: CourseId) => {
+    setActiveCourseState(course);
+    try {
+      globalThis.localStorage?.setItem(ACTIVE_COURSE_STORAGE_KEY, course);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     applyThemeToDocument(state.theme);
@@ -232,22 +260,38 @@ export function StudyStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const saveLastSession = useCallback((session: Omit<LastSessionState, 'updatedAt'>) => {
-    setState((prev) => {
-      if (
-        prev.lastSession &&
-        prev.lastSession.questionId === session.questionId &&
-        prev.lastSession.chapter === session.chapter &&
-        prev.lastSession.rawType === session.rawType &&
-        prev.lastSession.scope === session.scope &&
-        prev.lastSession.viewMode === session.viewMode &&
-        prev.lastSession.flashcardMode === session.flashcardMode
-      ) {
-        return prev;
-      }
-      return { ...prev, lastSession: { ...session, updatedAt: Date.now() } };
-    });
-  }, []);
+  const getLastSessionForCourse = useCallback(
+    (course: CourseId): LastSessionState | undefined => {
+      return state.lastSessionByCourse?.[course] ?? (course === 'ds' ? state.lastSession : undefined);
+    },
+    [state.lastSessionByCourse, state.lastSession],
+  );
+
+  const saveLastSession = useCallback(
+    (session: Omit<LastSessionState, 'updatedAt'>, course: CourseId = activeCourse) => {
+      setState((prev) => {
+        const existing = prev.lastSessionByCourse?.[course] ?? (course === 'ds' ? prev.lastSession : undefined);
+        if (
+          existing &&
+          existing.questionId === session.questionId &&
+          existing.chapter === session.chapter &&
+          existing.rawType === session.rawType &&
+          existing.scope === session.scope &&
+          existing.viewMode === session.viewMode &&
+          existing.flashcardMode === session.flashcardMode
+        ) {
+          return prev;
+        }
+        const saved: LastSessionState = { ...session, updatedAt: Date.now() };
+        return {
+          ...prev,
+          lastSession: course === 'ds' ? saved : prev.lastSession,
+          lastSessionByCourse: { ...(prev.lastSessionByCourse ?? {}), [course]: saved },
+        };
+      });
+    },
+    [activeCourse],
+  );
 
   const recordMockHistory = useCallback((entry: Omit<MockExamHistoryEntry, 'id' | 'finishedAt'>) => {
     setState((prev) => {
@@ -310,6 +354,8 @@ export function StudyStoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StudyStoreValue>(
     () => ({
       state,
+      activeCourse,
+      setActiveCourse,
       storageAvailable,
       setTheme,
       cycleTheme,
@@ -317,6 +363,7 @@ export function StudyStoreProvider({ children }: { children: ReactNode }) {
       setStatus,
       toggleMistakeBook,
       toggleReviewFlag,
+      getLastSessionForCourse,
       saveLastSession,
       recordMockHistory,
       resetQuestion,
@@ -326,6 +373,8 @@ export function StudyStoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       state,
+      activeCourse,
+      setActiveCourse,
       storageAvailable,
       setTheme,
       cycleTheme,
@@ -333,6 +382,7 @@ export function StudyStoreProvider({ children }: { children: ReactNode }) {
       setStatus,
       toggleMistakeBook,
       toggleReviewFlag,
+      getLastSessionForCourse,
       saveLastSession,
       recordMockHistory,
       resetQuestion,

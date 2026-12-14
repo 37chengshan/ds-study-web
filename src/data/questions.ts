@@ -29,6 +29,8 @@ const LOGIC_CHIPS = ['线性', '树型', '图形'];
 const STORAGE_CHIPS = ['顺序', '链式', '混合'];
 
 const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
+  26: [{ index: 1, label: '填空作答', accepted: ['二分查找', '二分'], strictAnswer: '二分查找', options: ['顺序查找', '二分查找', '索引查找'] }],
+  28: [{ index: 1, label: '填空作答', accepted: ['混式', '混合'], strictAnswer: '混式', options: STORAGE_CHIPS.map((s) => (s === '混合' ? '混式' : s)) }],
   30: [
     { index: 1, label: '① 1、2、3 旋转次数', accepted: ['1'], options: ['0', '1', '2'] },
     { index: 2, label: '② 1、3、2 旋转次数', accepted: ['2'], options: ['0', '1', '2'] },
@@ -37,25 +39,26 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
     { index: 5, label: '⑤ 3、1、2 旋转次数', accepted: ['2'], options: ['0', '1', '2'] },
     { index: 6, label: '⑥ 3、2、1 旋转次数', accepted: ['1'], options: ['0', '1', '2'] },
   ],
+  31: [{ index: 1, label: '填空作答', accepted: ['顺序查找', '顺序'], strictAnswer: '顺序查找', options: ['顺序查找', '二分查找', '索引查找'] }],
   32: [
     { index: 1, label: '1. 复数核心数据个数', accepted: ['2'], options: ['1', '2', '3'] },
-    { index: 2, label: '1. 复数数据(1)', accepted: ['实部', '虚部'], strictAnswer: '实部' },
-    { index: 3, label: '1. 复数数据(2)', accepted: ['虚部', '实部'], strictAnswer: '虚部' },
+    { index: 2, label: '1. 复数数据(1)', accepted: ['实部', '虚部'], strictAnswer: '实部', distinctGroup: 'q32-complex' },
+    { index: 3, label: '1. 复数数据(2)', accepted: ['虚部', '实部'], strictAnswer: '虚部', distinctGroup: 'q32-complex' },
     { index: 4, label: '2. 矢量核心数据个数', accepted: ['2'], options: ['1', '2', '3'] },
-    { index: 5, label: '2. 矢量数据(1)', accepted: ['维数n', '维数', '首地址'], strictAnswer: '维数 n' },
-    { index: 6, label: '2. 矢量数据(2)', accepted: ['首地址', '维数n', '维数'], strictAnswer: '首地址' },
+    { index: 5, label: '2. 矢量数据(1)', accepted: ['维数n', '维数', '数据量', '首地址'], strictAnswer: '维数 n', distinctGroup: 'q32-vector' },
+    { index: 6, label: '2. 矢量数据(2)', accepted: ['首地址', '维数n', '维数', '数据量'], strictAnswer: '首地址', distinctGroup: 'q32-vector' },
     { index: 7, label: '3. 矩阵核心数据个数', accepted: ['3'], options: ['1', '2', '3'] },
     { index: 8, label: '3. 矩阵数据(1)', accepted: ['首地址'], strictAnswer: '首地址' },
-    { index: 9, label: '3. 矩阵数据(2)', accepted: ['行数', '列数'], strictAnswer: '行数' },
-    { index: 10, label: '3. 矩阵数据(3)', accepted: ['列数', '行数'], strictAnswer: '列数' },
+    { index: 9, label: '3. 矩阵数据(2)', accepted: ['行数', '列数'], strictAnswer: '行数', distinctGroup: 'q32-matrix' },
+    { index: 10, label: '3. 矩阵数据(3)', accepted: ['列数', '行数'], strictAnswer: '列数', distinctGroup: 'q32-matrix' },
     { index: 11, label: '4. 多项式核心数据个数', accepted: ['1'], options: ['1', '2', '3'] },
     { index: 12, label: '4. 多项式数据(1)', accepted: ['首地址', '头指针'], strictAnswer: '首地址' },
     { index: 13, label: '5. 赫夫曼核心数据个数', accepted: ['2'], options: ['1', '2', '3'] },
     { index: 14, label: '5. 赫夫曼数据(1)', accepted: ['权值', 'n个权值'], strictAnswer: '权值' },
     { index: 15, label: '5. 赫夫曼数据(2)', accepted: ['首地址'], strictAnswer: '首地址' },
     { index: 16, label: '6. 变长数组核心数据个数', accepted: ['2'], options: ['1', '2', '3'] },
-    { index: 17, label: '6. 变长数组数据(1)', accepted: ['数据量', '首地址', '长度'], strictAnswer: '数据量' },
-    { index: 18, label: '6. 变长数组数据(2)', accepted: ['首地址', '数据量'], strictAnswer: '首地址' },
+    { index: 17, label: '6. 变长数组数据(1)', accepted: ['首地址', '数据量', '长度'], strictAnswer: '首地址', distinctGroup: 'q32-array' },
+    { index: 18, label: '6. 变长数组数据(2)', accepted: ['数据量', '首地址', '长度'], strictAnswer: '数据量', distinctGroup: 'q32-array' },
   ],
   33: [
     { index: 1, label: '【1】赫夫曼总结点数', accepted: ['2×m-1', '2*m-1', '2m-1'], strictAnswer: '2×m-1' },
@@ -65,11 +68,13 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
     { index: 5, label: '【5】赫夫曼整体存储结构', accepted: ['混合', '混式'], strictAnswer: '混合', options: STORAGE_CHIPS },
     { index: 6, label: '【6】文件编码时间复杂度', accepted: ['O(n)'], options: COMPLEXITY_CHIPS },
   ],
+  34: [{ index: 1, label: '填空作答', accepted: ['顺序查找', '顺序'], strictAnswer: '顺序查找', options: ['顺序查找', '二分查找', '索引查找'] }],
+  37: [{ index: 1, label: '填空作答', accepted: ['完全二叉', '完全二叉树'], strictAnswer: '完全二叉' }],
   38: [
     {
       index: 1,
       label: '补全语句',
-      accepted: ['++i,++j;', '++i, ++j;', 'i++,j++;', 'i++, j++;'],
+      accepted: ['++i,++j;', '++i, ++j;', 'i++,j++;', 'i++, j++;', '{++i;++j;}', '{i++;j++;}'],
       strictAnswer: '++i, ++j;',
       strictWarning: '语义与 i++, j++; 等价，但超星字符串判分只认前置自增「++i, ++j;」。',
     },
@@ -84,6 +89,7 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
     },
   ],
   43: [{ index: 1, label: '补全语句', accepted: ['p=p->next;'], strictAnswer: 'p=p->next;' }],
+  45: [{ index: 1, label: '填空作答', accepted: ['哈希表', '哈希', '哈希表查找', '散列表'], strictAnswer: '哈希表', options: ['顺序', '二分', '哈希表'] }],
   47: [{ index: 1, label: '右旋最后一句', accepted: ['T=p;'], strictAnswer: 'T=p;' }],
   48: [
     { index: 1, label: '【1】逻辑结构', accepted: ['线性'], options: LOGIC_CHIPS },
@@ -91,6 +97,7 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
     { index: 3, label: '【3】加减时间复杂度', accepted: ['O(n)'], options: COMPLEXITY_CHIPS },
     { index: 4, label: '【4】乘法时间复杂度', accepted: ['O(n^2)', 'O(n²)'], strictAnswer: 'O(n^2)', options: COMPLEXITY_CHIPS },
   ],
+  51: [{ index: 1, label: '填空作答', accepted: ['后继', '直接后继', '后继结点', '后继节点'], strictAnswer: '后继' }],
   52: [
     { index: 1, label: '(1) 定义本质', accepted: ['设计'] },
     { index: 2, label: '(2) 表示本质', accepted: ['设计', '实现'], strictAnswer: '设计', strictWarning: '课件归入实现层，但超星题库两空均按「设计」判分（与 #101 一致）。' },
@@ -103,6 +110,7 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
         'z.i=(c1.i*c2.r-c2.i*c1.r)/x;',
         'z.i=(c1.i*c2.r-c1.r*c2.i)/x;',
         'z.i=(c2.r*c1.i-c1.r*c2.i)/x;',
+        'z.i=(c2.r*c1.i-c2.i*c1.r)/x;',
       ],
       strictAnswer: 'z.i=(c1.i*c2.r-c2.i*c1.r)/x;',
     },
@@ -149,21 +157,21 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
     {
       index: 1,
       label: 'A. 1、2、3',
-      accepted: ['左旋', '逆时针', '逆时针旋转', '左旋(逆时针)'],
+      accepted: ['左旋', '逆时针', '逆时针旋转', '左旋(逆时针)', '逆时针(左旋)', '左旋(即逆时针旋转)'],
       strictAnswer: '左旋',
       options: ['左旋', '右旋', '不变', '先右旋再左旋', '先左旋再右旋'],
     },
     {
       index: 2,
       label: 'B. 3、1、2',
-      accepted: ['先左旋再右旋', '先逆时针再顺时针'],
+      accepted: ['先左旋再右旋', '先逆时针再顺时针', '先左旋(逆时针)再右旋(顺时针)'],
       strictAnswer: '先左旋再右旋',
       options: ['左旋', '右旋', '不变', '先右旋再左旋', '先左旋再右旋'],
     },
     {
       index: 3,
       label: 'C. 2、3、1',
-      accepted: ['不变'],
+      accepted: ['不变', '不旋转', '无需旋转', '0'],
       strictAnswer: '不变',
       options: ['左旋', '右旋', '不变', '先右旋再左旋', '先左旋再右旋'],
     },
@@ -212,7 +220,11 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
     {
       index: 1,
       label: '补全剩余 b 表接入语句',
-      accepted: ['while(pb)AppNode(a,pb),pb=pb->next;', 'while(pb){AppNode(a,pb);pb=pb->next;}'],
+      accepted: [
+        'while(pb)AppNode(a,pb),pb=pb->next;',
+        'while(pb){AppNode(a,pb);pb=pb->next;}',
+        'while(pb){AppNode(a,pb);pb=pb->next;a.p->tail->next=NULL;}',
+      ],
       strictAnswer: 'while(pb)AppNode(a,pb),pb=pb->next;',
     },
   ],
@@ -235,7 +247,12 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
     {
       index: 1,
       label: '三重循环内累加语句',
-      accepted: ['*(m.p+i*m.col+j)+=*(a.p+i*a.col+k)**(b.p+k*b.col+j);'],
+      accepted: [
+        '*(m.p+i*m.col+j)+=*(a.p+i*a.col+k)**(b.p+k*b.col+j);',
+        '*(m.p+i*m.col+j)+=*(b.p+k*b.col+j)**(a.p+i*a.col+k);',
+        '*(m.p+i*m.col+j)=*(m.p+i*m.col+j)+*(a.p+i*a.col+k)**(b.p+k*b.col+j);',
+        'm.p[i*m.col+j]+=a.p[i*a.col+k]*b.p[k*b.col+j];',
+      ],
       strictAnswer: '*(m.p+i*m.col+j)+=*(a.p+i*a.col+k)**(b.p+k*b.col+j);',
     },
   ],
@@ -248,6 +265,7 @@ const CUSTOM_BLANKS: Record<number, BlankSpec[]> = {
   ],
   78: [{ index: 1, label: '堆顶写回末尾语句', accepted: ['a.p[i]=x;'], strictAnswer: 'a.p[i]=x;' }],
   79: [{ index: 1, label: '堆顶写回末尾语句', accepted: ['a.p[i]=x;'], strictAnswer: 'a.p[i]=x;' }],
+  80: [{ index: 1, label: '填空作答', accepted: ['顺序查找', '顺序'], strictAnswer: '顺序查找', options: ['顺序查找', '二分查找', '索引查找'] }],
   81: [
     { index: 1, label: '【1】另一核心数据', accepted: ['首地址'], options: ['地址', '变量', '首地址'] },
     { index: 2, label: '【2】顺序查找复杂度', accepted: ['O(n)'], strictAnswer: 'O(n)', options: COMPLEXITY_CHIPS },
@@ -305,7 +323,7 @@ const SHORT_RUBRIC_KEYWORDS: Record<number, string[]> = {
   102: ['顺序存储|顺序', '有序表|有序'],
   103: ['线性', '树型|树形', '图形|图'],
   104: ['顺序', '链式', '混式|混合'],
-  105: ['树型|树形', '链式', 'BBST|平衡'],
+  105: ['树型|树形', '链式', 'BBST|平衡|AVL'],
   106: ['逻辑', '存储', '运算'],
   107: ['线性', '顺序'],
   108: ['图形|图'],
@@ -313,14 +331,14 @@ const SHORT_RUBRIC_KEYWORDS: Record<number, string[]> = {
   110: ['线性', '顺序', '链式'],
   111: ['线性', '顺序'],
   112: ['线性', '顺序', '有序'],
-  113: ['度为2|最大度为2|2', '中序|有序', '高度差|平衡因子|不大于1|<=1'],
+  113: ['度为2|最大度为2|度≤2|度<=2|二叉树', '中序|有序', '高度差|平衡因子|不大于1|<=1'],
   114: ['线性', '顺序'],
   115: ['数据结构', '算法设计|设计'],
-  116: ['线性', '顺序', '很少删插|少删插'],
-  117: ['树型|树形', '链式', '平衡|BBST'],
+  116: ['线性', '顺序', '很少删插|少删插|很少增删|不常删插|少增删|很少插入'],
+  117: ['树型|树形', '链式', '平衡|BBST|AVL'],
   118: ['一对多', '树型|树形'],
   119: ['删插|插入', '查找'],
-  120: ['线性', '顺序', '很少删插|少删插'],
+  120: ['线性', '顺序', '很少删插|少删插|很少增删|不常删插|少增删|很少插入'],
   121: ['线性', '顺序'],
   133: ['数据对象', '数据关系', '基本操作', '初始条件', '操作结果', 'class|struct'],
 };
@@ -408,9 +426,13 @@ function enrichQuestion(raw: RawSourceQuestion): StudyQuestion {
         ? '超星机考坑：第 3 空填 log(n)、第 5 空填 n×log(n)（均不写 O()），其余复杂度空带 O()。'
         : raw.id === 30
           ? '纠偏提示：原合并页括号里写反了 LL/RR 型名，实际 1,2,3 是 RR 左旋、3,2,1 是 LL 右旋；六个旋转次数 1,2,0,0,2,1 完全正确。'
-          : raw.id === 79
-            ? '副本标注：本题与 #78 完全相同，保留原题号以便对照 133 题总卷。'
-            : undefined;
+        : raw.id === 79
+          ? '副本标注：本题与 #78 完全相同，保留原题号以便对照 133 题总卷。'
+          : raw.id === 56
+            ? '与 #39 联动提醒：按标准左结合表达式树 (a+b)-(c*d/e) 计算，根为 -，树深为 4（#39 题库按右结合取 + 作根）。'
+            : raw.id === 32
+              ? '提示对照：题干要求按「首地址」「数据量」顺序填写，原题库参考第 6 小题曾倒序写作数据量、首地址；本站双顺序均判对（但同一组内两空不可重复）。'
+              : undefined;
 
   return {
     id: raw.id,

@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { QuestionCard } from '../components/quiz/QuestionCard';
 import { evaluateShortKeywords, gradeBlanks, gradeObjectiveChoice } from '../engine/grader';
+import { ENGR_MOCK_PRESETS, ENGR_QUESTIONS } from '../data/courseBank';
 import { ALL_QUESTIONS } from '../data/questions';
 import { useStudyStore } from '../store/StudyStoreContext';
-import type { StudyQuestion } from '../types/quiz';
+import type { CourseId, StudyQuestion } from '../types/quiz';
 import { playSound } from '../utils/sound';
 import { IconRotate, IconTimer } from '../components/common/Icons';
 
-type MockPresetId = 'standard' | 'new37' | 'core';
+type DsMockPresetId = 'standard' | 'new37' | 'core';
+type EngrMockPresetId = 'engr-final' | 'engr-ptr-oop' | 'engr-py-review';
+type MockPresetId = DsMockPresetId | EngrMockPresetId;
 
-const MOCK_PRESETS: Array<{
-  id: MockPresetId;
+const DS_MOCK_PRESETS: Array<{
+  id: DsMockPresetId;
   title: string;
   meta: string;
   desc: string;
@@ -48,7 +51,36 @@ function pickRandom<T>(arr: T[], n: number): T[] {
   return copy.slice(0, n);
 }
 
-function buildExamPaper(preset: MockPresetId): StudyQuestion[] {
+function buildExamPaper(course: CourseId, preset: MockPresetId): StudyQuestion[] {
+  if (course === 'engr3200') {
+    if (preset === 'engr-ptr-oop') {
+      const pool = ENGR_QUESTIONS.filter(
+        (q) =>
+          q.topics.includes('pointer') ||
+          q.topics.includes('oop') ||
+          q.chapter === 'L8 结构体与类 OOP' ||
+          q.chapter === 'Pointers 指针与动态内存',
+      );
+      return pickRandom(pool, Math.min(20, pool.length));
+    }
+    if (preset === 'engr-py-review') {
+      const pool = ENGR_QUESTIONS.filter(
+        (q) =>
+          q.topics.includes('python') ||
+          q.topics.includes('finalreview') ||
+          q.chapter === 'Python 速成与对比' ||
+          q.chapter === '课程源码精读',
+      );
+      return pickRandom(pool, Math.min(20, pool.length));
+    }
+    return [
+      ...pickRandom(ENGR_QUESTIONS.filter((q) => q.rawType === '选择'), 10),
+      ...pickRandom(ENGR_QUESTIONS.filter((q) => q.rawType === '判断'), 6),
+      ...pickRandom(ENGR_QUESTIONS.filter((q) => q.rawType === '填空'), 8),
+      ...pickRandom(ENGR_QUESTIONS.filter((q) => q.rawType === '代码补全'), 4),
+      ...pickRandom(ENGR_QUESTIONS.filter((q) => q.rawType === '简答'), 2),
+    ];
+  }
   const deduped = ALL_QUESTIONS.filter((q) => q.duplicateOf === undefined);
   if (preset === 'new37') {
     return deduped.filter((q) => q.isNew);
@@ -76,13 +108,23 @@ function formatClock(sec: number): string {
 }
 
 export function MockExamPage() {
-  const { state, recordAttempt, recordMockHistory } = useStudyStore();
-  const [preset, setPreset] = useState<MockPresetId>('standard');
+  const { state, activeCourse, recordAttempt, recordMockHistory } = useStudyStore();
+  const presets = activeCourse === 'engr3200' ? ENGR_MOCK_PRESETS : DS_MOCK_PRESETS;
+  const [preset, setPreset] = useState<MockPresetId>(
+    activeCourse === 'engr3200' ? 'engr-final' : 'standard',
+  );
   const [paper, setPaper] = useState<StudyQuestion[] | null>(null);
   const [answers, setAnswers] = useState<Record<number, string | string[]>>({});
   const [submitted, setSubmitted] = useState(false);
   const [totalSeconds, setTotalSeconds] = useState(40 * 60);
   const [secondsLeft, setSecondsLeft] = useState(40 * 60);
+
+  useEffect(() => {
+    setPaper(null);
+    setSubmitted(false);
+    setAnswers({});
+    setPreset(activeCourse === 'engr3200' ? 'engr-final' : 'standard');
+  }, [activeCourse]);
 
   useEffect(() => {
     if (!paper || submitted) return;
@@ -93,9 +135,9 @@ export function MockExamPage() {
   }, [paper, submitted]);
 
   const startExam = () => {
-    const info = MOCK_PRESETS.find((p) => p.id === preset) ?? MOCK_PRESETS[0];
+    const info = presets.find((p) => p.id === preset) ?? presets[0];
     playSound('enable');
-    setPaper(buildExamPaper(preset));
+    setPaper(buildExamPaper(activeCourse, info.id));
     setAnswers({});
     setSubmitted(false);
     setTotalSeconds(info.minutes * 60);
@@ -144,9 +186,10 @@ export function MockExamPage() {
     for (const q of paper) {
       recordAttempt(q.id, res.perQuestionOk.get(q.id) ?? false, answers[q.id], true);
     }
-    const info = MOCK_PRESETS.find((p) => p.id === preset) ?? MOCK_PRESETS[0];
+    const info = presets.find((p) => p.id === preset) ?? presets[0];
     recordMockHistory({
-      presetId: preset,
+      course: activeCourse,
+      presetId: info.id,
       presetTitle: info.title,
       correctCount: res.correctCount,
       total: res.total,
@@ -182,7 +225,7 @@ export function MockExamPage() {
       {!paper ? (
         <>
           <div className="mock-setup-grid">
-            {MOCK_PRESETS.map((item) => (
+            {presets.map((item) => (
               <div
                 key={item.id}
                 className={`mock-preset-card${preset === item.id ? ' is-selected' : ''}`}

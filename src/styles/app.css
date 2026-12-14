@@ -439,7 +439,10 @@
   background: var(--bg);
   color: var(--muted);
   font-size: 12.5px;
-  transition: all var(--duration-fast) var(--ease-out);
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .filter-chip:hover {
@@ -512,13 +515,35 @@
 
 /* ── Question Card ── */
 .question-card {
+  position: relative;
   background: var(--bg-elevated);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  padding: 20px 22px;
+  padding: 22px 24px;
   margin-bottom: 16px;
   box-shadow: var(--shadow-card);
-  transition: border-color var(--duration-fast) var(--ease-out);
+  transition: border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.practice-cards-inner .question-card {
+  margin-bottom: 0;
+}
+
+.question-card.is-focused-card {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--line));
+  box-shadow: var(--shadow-card-hover);
+}
+
+.question-card.is-focused-card::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 16px;
+  bottom: 16px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
 }
 
 .question-card.is-correct {
@@ -527,6 +552,7 @@
 
 .question-card.is-wrong {
   border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+  animation: card-wrong-nudge 260ms var(--ease-out);
 }
 
 .q-header {
@@ -643,7 +669,14 @@
   text-align: left;
   font-size: 14.5px;
   line-height: 1.5;
-  transition: all var(--duration-fast) var(--ease-out);
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.choice-option:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .choice-option:hover:not(:disabled) {
@@ -699,18 +732,29 @@
 .blanks-grid {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 720px) {
+  .blanks-grid.is-multi-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
 }
 
 .blank-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 8px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--bg);
   border: 1px solid var(--line);
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .blank-row.is-right {
@@ -727,53 +771,72 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .blank-label {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--ink);
-  min-width: 84px;
+  min-width: 96px;
 }
 
 .blank-input {
   flex: 1;
   min-width: 180px;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: var(--radius-sm);
+  min-height: 46px;
+  padding: 9px 15px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line-strong);
   background: var(--bg-elevated);
   font-family: var(--mono);
-  font-size: 13.5px;
+  font-size: 15.5px;
+  line-height: 1.4;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.blanks-grid.is-multi-col .blank-input {
+  min-width: 120px;
+  min-height: 42px;
+  font-size: 15px;
+  padding: 8px 13px;
 }
 
 .blank-input:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
 }
 
 .blank-quick-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 
 .quick-chip {
-  height: 26px;
-  padding: 0 9px;
+  min-height: 30px;
+  padding: 2px 11px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);
   background: var(--bg-elevated);
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
   font-family: var(--mono);
+  transition: border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .quick-chip:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.quick-chip:active {
+  transform: scale(0.95);
 }
 
 .quick-chip.is-picked {
@@ -785,20 +848,23 @@
 
 .short-textarea {
   width: 100%;
-  min-height: 86px;
-  padding: 11px 13px;
+  min-height: 144px;
+  padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--line-strong);
   background: var(--bg);
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 15.5px;
+  line-height: 1.72;
   resize: vertical;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .short-textarea:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
 }
 
 .q-actions {
@@ -860,6 +926,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  animation: answer-reveal 200ms var(--ease-out);
 }
 
 .verdict-banner {
@@ -877,6 +944,7 @@
 .verdict-banner.is-right {
   background: var(--success-bg);
   color: var(--success);
+  animation: verdict-pop 220ms var(--ease-spring);
 }
 
 .verdict-banner.is-wrong {
@@ -2005,8 +2073,112 @@ button:hover > .kubai-duotone-icon,
 
 /* ── Distraction-Free Practice Room, Keyboard Hints & Quiz Catalog ── */
 .practice-shell {
-  max-width: 820px;
+  width: 100%;
+  max-width: 960px;
+  min-height: calc(100dvh - var(--nav-height) - 160px);
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: calc(var(--nav-height) + 18px);
+}
+
+.practice-cards-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-block: 6px 10px;
+}
+
+.practice-cards-inner {
+  margin-block: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: practice-cards-enter 220ms var(--ease-out);
+}
+
+@keyframes practice-cards-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes answer-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes verdict-pop {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes card-wrong-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+.practice-progress-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition: border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.practice-progress-btn:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.practice-page-pill {
+  padding-left: 7px;
+  border-left: 1px solid var(--line);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.practice-jump-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.practice-jump-input {
+  width: 92px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent);
+  background: var(--bg-elevated);
+  font-size: 12.5px;
 }
 
 .practice-topbar {
@@ -2059,20 +2231,27 @@ button:hover > .kubai-duotone-icon,
 
 .practice-footer-nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 14px;
+  margin-top: 16px;
   padding-top: 10px;
 }
 
+.practice-footer-nav > .btn-secondary {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .shortcut-ribbon {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 6px 10px;
   font-size: 11.5px;
   color: var(--muted);
 }

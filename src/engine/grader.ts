@@ -35,8 +35,10 @@ export function normalizeAnswer(input: string, isCode = false): string {
   }
 
   s = s.toLowerCase().replace(/\s+/g, '');
-  // Normalize common Big-O notation variants: o(log2(n)) / o(log2n) / o(log(n)) / o(logn)
+  // Normalize common Big-O notation variants: o(log2(n)) / o(log_2(n)) / o(log2n) / o(log(n)) / o(logn)
   s = s
+    .replace(/log_2/g, 'log2')
+    .replace(/o\(n\*n\)/g, 'o(n^2)')
     .replace(/o\(log2?\(?n\)?\)/g, 'o(log2n)')
     .replace(/o\(n\*?log2?\(?n\)?\)/g, 'o(nlog2n)')
     .replace(/^log2?\(?n\)?$/g, 'log2n')
@@ -73,13 +75,30 @@ export function gradeBlanks(question: StudyQuestion, userValues: string[]): Grad
   }
 
   let rightCount = 0;
+  const seenDistinctByGroup = new Map<string, Set<string>>();
   const blankResults: BlankGradeResult[] = blanks.map((b, idx) => {
     const userVal = (userValues[idx] ?? '').trim();
     const normUser = normalizeAnswer(userVal, isCode);
-    const matched = normUser.length > 0 && b.accepted.some((acc) => normalizeAnswer(acc, isCode) === normUser);
+    let matched = normUser.length > 0 && b.accepted.some((acc) => normalizeAnswer(acc, isCode) === normUser);
+    let duplicateViolation = false;
+    if (matched && b.distinctGroup) {
+      let used = seenDistinctByGroup.get(b.distinctGroup);
+      if (!used) {
+        used = new Set<string>();
+        seenDistinctByGroup.set(b.distinctGroup, used);
+      }
+      if (used.has(normUser)) {
+        matched = false;
+        duplicateViolation = true;
+      } else {
+        used.add(normUser);
+      }
+    }
     if (matched) rightCount++;
 
-    let strictWarning = b.strictWarning;
+    let strictWarning = duplicateViolation
+      ? '同一题组内的两个要素不可重复填写相同内容'
+      : b.strictWarning;
     if (matched && b.strictAnswer && !strictWarning) {
       const exactUser = userVal.replace(/\s+/g, '');
       const exactStrict = b.strictAnswer.replace(/\s+/g, '');

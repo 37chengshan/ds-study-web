@@ -1,27 +1,36 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { BootSplash } from './components/layout/BootSplash';
 import { SearchModal } from './components/layout/SearchModal';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { TopNav } from './components/layout/TopNav';
 import { TweaksPanel } from './components/layout/TweaksPanel';
 import { PixelPetStage } from './components/pets/PixelPetStage';
-import { ALL_QUESTIONS } from './data/questions';
+import {
+  ALL_COMBINED_QUESTIONS,
+  getCourseMeta,
+  getQuestionsForCourse,
+  parseCourseParam,
+} from './data/courseBank';
 import { GuidesPage } from './pages/GuidesPage';
 import { HomePage } from './pages/HomePage';
 import { MistakeBookPage } from './pages/MistakeBookPage';
 import { MockExamPage } from './pages/MockExamPage';
 import { PracticePage } from './pages/PracticePage';
 import { QuizHubPage } from './pages/QuizHubPage';
-import { StudyStoreProvider, useStudyStore } from './store/StudyStoreContext';
 import type { ActivePetKind } from './pets/sprites';
+import { StudyStoreProvider, useStudyStore } from './store/StudyStoreContext';
+import type { CourseId } from './types/quiz';
 import { resolveOpeningPet, shouldShowBootSplash } from './utils/bootSplash';
 import { loadTweaks } from './utils/tweaks';
 
 function AppContent() {
   const location = useLocation();
+  const navigate = useNavigate();
   const {
     state,
+    activeCourse,
+    setActiveCourse,
     setTheme,
     resetAllProgress,
     exportProgressJson,
@@ -38,6 +47,15 @@ function AppContent() {
   const [petSuspended, setPetSuspended] = useState(showSplash);
   const openingPet: ActivePetKind = useMemo(() => resolveOpeningPet(initialTweaks.pet), [initialTweaks.pet]);
 
+  // Sync URL `?course=ds|engr3200` when deep-linking
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const urlCourse = parseCourseParam(params.get('course'));
+    if (urlCourse && urlCourse !== activeCourse) {
+      setActiveCourse(urlCourse);
+    }
+  }, [location.search, activeCourse, setActiveCourse]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -49,16 +67,30 @@ function AppContent() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const courseQuestions = useMemo(() => getQuestionsForCourse(activeCourse), [activeCourse]);
+  const courseMeta = useMemo(() => getCourseMeta(activeCourse), [activeCourse]);
+
   const { masteredCount, mistakeCount } = useMemo(() => {
     let mastered = 0;
     let mistakes = 0;
-    for (const q of ALL_QUESTIONS) {
+    for (const q of courseQuestions) {
       const rec = state.records[q.id];
       if (rec?.status === 'mastered') mastered++;
       if (rec?.inMistakeBook) mistakes++;
     }
     return { masteredCount: mastered, mistakeCount: mistakes };
-  }, [state.records]);
+  }, [courseQuestions, state.records]);
+
+  const handleChangeCourse = useCallback(
+    (next: CourseId) => {
+      setActiveCourse(next);
+      // Keep top-level routes clean and avoid stale course-specific chapter/tab params
+      navigate(location.pathname === '/practice' ? `/quiz?course=${next}` : `${location.pathname}?course=${next}`, {
+        replace: true,
+      });
+    },
+    [setActiveCourse, navigate, location.pathname],
+  );
 
   const handleSplashLanded = useCallback(() => {
     setPetSuspended(false);
@@ -72,12 +104,14 @@ function AppContent() {
   return (
     <div className="app-shell">
       <TopNav
+        course={activeCourse}
+        onChangeCourse={handleChangeCourse}
         theme={state.theme}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
         mistakeCount={mistakeCount}
         masteredCount={masteredCount}
-        totalCount={ALL_QUESTIONS.length}
+        totalCount={courseQuestions.length}
       />
 
       <main className="route-stage-viewport">
@@ -92,12 +126,10 @@ function AppContent() {
         </Routes>
       </main>
 
-      <footer className="site-footer">
-        数据结构两卷合并 · 133 题完整背题站与核心专题详讲 · 支持离线单文件与 GitHub Pages
-      </footer>
+      <footer className="site-footer">{courseMeta.footerText}</footer>
 
       <PixelPetStage
-        routeKey={location.pathname}
+        routeKey={`${activeCourse}:${location.pathname}`}
         suspended={petSuspended}
         masteredCount={masteredCount}
       />
@@ -114,7 +146,8 @@ function AppContent() {
       <SearchModal
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        questions={ALL_QUESTIONS}
+        questions={ALL_COMBINED_QUESTIONS}
+        onSelectCourse={setActiveCourse}
       />
 
       <SettingsModal

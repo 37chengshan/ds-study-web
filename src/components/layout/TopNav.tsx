@@ -1,9 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
-import type { ThemeMode } from '../../types/quiz';
+import { getCourseMeta } from '../../data/courseBank';
+import type { CourseId, ThemeMode } from '../../types/quiz';
 import { playSound } from '../../utils/sound';
 import { KubaiIcon, type KubaiIconName } from '../common/KubaiIcons';
 
 interface TopNavProps {
+  course: CourseId;
+  onChangeCourse: (course: CourseId) => void;
   theme: ThemeMode;
   onOpenSettings: () => void;
   onOpenSearch: () => void;
@@ -11,14 +14,6 @@ interface TopNavProps {
   masteredCount: number;
   totalCount: number;
 }
-
-const NAV_ITEMS: ReadonlyArray<{ to: string; label: string; shortLabel: string; icon: KubaiIconName }> = [
-  { to: '/', label: '总览', shortLabel: '总览', icon: 'home' },
-  { to: '/quiz', label: '133 题背题', shortLabel: '背题', icon: 'layers' },
-  { to: '/guides', label: '专题精讲', shortLabel: '精讲', icon: 'book-open' },
-  { to: '/mistakes', label: '错题本', shortLabel: '错题', icon: 'bookmark' },
-  { to: '/mock', label: '模拟考', shortLabel: '模拟', icon: 'alarm-clock' },
-];
 
 const THEME_LABELS: Record<ThemeMode, string> = {
   light: '纸感',
@@ -28,6 +23,8 @@ const THEME_LABELS: Record<ThemeMode, string> = {
 };
 
 export function TopNav({
+  course,
+  onChangeCourse,
   theme,
   onOpenSettings,
   onOpenSearch,
@@ -36,22 +33,62 @@ export function TopNav({
   totalCount,
 }: TopNavProps) {
   const { pathname } = useLocation();
+  const meta = getCourseMeta(course);
+
+  const navItems: ReadonlyArray<{ to: string; label: string; shortLabel: string; icon: KubaiIconName }> = [
+    { to: '/', label: '总览', shortLabel: '总览', icon: 'home' },
+    { to: '/quiz', label: meta.quizNavLabel, shortLabel: meta.quizNavShort, icon: 'layers' },
+    { to: '/guides', label: meta.guidesNavLabel, shortLabel: meta.guidesNavShort, icon: 'book-open' },
+    { to: '/mistakes', label: '错题本', shortLabel: '错题', icon: 'bookmark' },
+    { to: '/mock', label: '模拟考', shortLabel: '模拟', icon: 'alarm-clock' },
+  ];
 
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link to="/" className="brand-link" onClick={() => playSound('nav')}>
-          <span className="brand-mark">
-            <KubaiIcon name="git-branch" size={18} tone="accent" />
-          </span>
-          <span className="brand-copy">
-            <span className="brand-name">数据结构</span>
-            <span className="brand-sub mono-num">DS · {totalCount}Q</span>
-          </span>
-        </Link>
+        <div className="brand-cluster">
+          <Link to="/" className="brand-link" onClick={() => playSound('nav')}>
+            <span className="brand-mark">
+              <KubaiIcon name={course === 'engr3200' ? 'code' : 'git-branch'} size={18} tone="accent" />
+            </span>
+            <span className="brand-copy">
+              <span className="brand-name">{meta.shortName}</span>
+              <span className="brand-sub mono-num">{meta.codeLabel}</span>
+            </span>
+          </Link>
+
+          <div className="course-switcher" role="group" aria-label="切换课程">
+            <button
+              type="button"
+              className={`course-switch-btn${course === 'ds' ? ' is-active' : ''}`}
+              aria-pressed={course === 'ds'}
+              onClick={() => {
+                if (course !== 'ds') {
+                  playSound('nav');
+                  onChangeCourse('ds');
+                }
+              }}
+            >
+              DS
+            </button>
+            <button
+              type="button"
+              className={`course-switch-btn${course === 'engr3200' ? ' is-active' : ''}`}
+              aria-pressed={course === 'engr3200'}
+              onClick={() => {
+                if (course !== 'engr3200') {
+                  playSound('nav');
+                  onChangeCourse('engr3200');
+                }
+              }}
+            >
+              ENGR
+            </button>
+          </div>
+        </div>
 
         <nav className="topbar-nav" aria-label="主导航">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active =
               item.to === '/'
                 ? pathname === '/'
@@ -77,7 +114,7 @@ export function TopNav({
         </nav>
 
         <div className="topbar-actions">
-          <span className="topbar-progress mono-num" title="已掌握题目进度">
+          <span className="topbar-progress mono-num" title="当前课程已掌握题目进度">
             {masteredCount}/{totalCount}
           </span>
           <button
@@ -88,7 +125,7 @@ export function TopNav({
               onOpenSearch();
             }}
             aria-label="全局检索题目（⌘K）"
-            title="全局检索（⌘K / Ctrl+K）"
+            title="跨课程全局检索（⌘K / Ctrl+K）"
           >
             <KubaiIcon name="search" size={14} tone="ink" />
             <span className="kbd-hint mono-num">⌘K</span>

@@ -9,6 +9,8 @@ import {
   BBST_SIX_CASES, CODE_COMPLETION_SUMMARY, COMPLEXITY_CALC_ROWS, DESIGN_133_SUBPROBLEMS, DOUBT_CONTRAST_ROWS,
 } from '../data/guides';
 import { playSound } from '../utils/sound';
+import { useStudyStore } from '../store/StudyStoreContext';
+import { EngrGuidesPage } from './EngrGuidesPage';
 
 type GuideTab = 'complexity' | 'bbst' | 'code' | 'doubt';
 
@@ -20,6 +22,14 @@ const TABS: Array<{ id: GuideTab; label: string; icon: KubaiIconName }> = [
 ];
 
 export function GuidesPage() {
+  const { activeCourse } = useStudyStore();
+  if (activeCourse === 'engr3200') {
+    return <EngrGuidesPage />;
+  }
+  return <DsGuidesPage />;
+}
+
+function DsGuidesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as GuideTab) || 'complexity';
   const activeTab: GuideTab = TABS.some((t) => t.id === initialTab) ? initialTab : 'complexity';

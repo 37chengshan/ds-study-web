@@ -1,5 +1,7 @@
 export type ThemeMode = 'light' | 'minimal' | 'eyecare' | 'dark';
 
+export type CourseId = 'ds' | 'engr3200';
+
 export type QuestionType =
   | '选择'
   | '填空'
@@ -9,7 +11,7 @@ export type QuestionType =
   | '计算'
   | '设计';
 
-export type ChapterName =
+export type DsChapterName =
   | '绪论'
   | '线性表'
   | '栈和队列'
@@ -20,7 +22,33 @@ export type ChapterName =
   | '跨章综合填空'
   | '设计题';
 
-export type TopicTag = 'complexity' | 'bbst' | 'code' | 'design';
+export type EngrChapterName =
+  | 'L1 C++ 入门'
+  | 'L2 基础语法与 IO'
+  | 'L3 分支结构'
+  | 'L4 循环与校验'
+  | 'L5 函数与参数传递'
+  | 'L6 文件 IO 流'
+  | 'L7A 数组'
+  | 'L7B 字符串与 Vector'
+  | 'L8 结构体与类 OOP'
+  | 'Pointers 指针与动态内存'
+  | 'Python 速成与对比'
+  | '课程源码精读';
+
+export type ChapterName = DsChapterName | EngrChapterName;
+
+export type TopicTag =
+  | 'complexity'
+  | 'bbst'
+  | 'code'
+  | 'design'
+  | 'pointer'
+  | 'oop'
+  | 'io'
+  | 'python'
+  | 'finalreview'
+  | 'pitfall';
 
 export interface ChoiceOption {
   key: string;
@@ -34,10 +62,12 @@ export interface BlankSpec {
   strictAnswer?: string;  // exact Chaoxing/exam string when different or tricky
   strictWarning?: string; // specific Chaoxing pitfall warning
   options?: string[];     // quick-pick chip options when question provides choices/letters
+  distinctGroup?: string; // blanks sharing a group must have distinct normalized answers
 }
 
 export interface StudyQuestion {
   id: number;
+  course?: CourseId;
   chapter: ChapterName;
   rawType: QuestionType;
   score: number;
@@ -90,6 +120,7 @@ export interface DailyStat {
 
 export interface MockExamHistoryEntry {
   id: string;
+  course?: CourseId;
   presetId: string;
   presetTitle: string;
   correctCount: number;
@@ -107,6 +138,7 @@ export interface StudyProgressState {
   streak: number;
   bestStreak: number;
   lastSession?: LastSessionState;
+  lastSessionByCourse?: Partial<Record<CourseId, LastSessionState>>;
   dailyStats: Record<string, DailyStat>; // YYYY-MM-DD -> stats
   mockHistory: MockExamHistoryEntry[];
 }
